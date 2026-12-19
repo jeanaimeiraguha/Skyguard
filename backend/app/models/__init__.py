@@ -28,8 +28,17 @@ from app.models.enums import (
 )
 from app.models.fleet import Drone, DroneCommand, FlightLog, Mission, TelemetrySample
 from app.models.identity import RefreshToken, User
+from app.models.surveillance import (
+    Alert,
+    AlertAction,
+    Detection,
+    VideoSource,
+    Zone,
+)
 
 __all__ = [
+    "Alert",
+    "AlertAction",
     "AlertActionKind",
     "AlertSeverity",
     "AlertState",
@@ -39,6 +48,7 @@ __all__ = [
     "CommandKind",
     "CommandState",
     "ConnectionKind",
+    "Detection",
     "DetectionClass",
     "Drone",
     "DroneAvailability",
@@ -49,6 +59,8 @@ __all__ = [
     "Mission",
     "PreflightCheck",
     "TelemetrySample",
+    "VideoSource",
+    "Zone",
     "LinkState",
     "MissionKind",
     "MissionState",
