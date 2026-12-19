@@ -3,10 +3,12 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from app.api.routes import audit_log, auth, health, users
+from app.api.routes import audit_log, auth, drones, health, missions, users
 
 api_router = APIRouter()
 api_router.include_router(health.router)
 api_router.include_router(auth.router)
 api_router.include_router(users.router)
+api_router.include_router(drones.router)
+api_router.include_router(missions.router)
 api_router.include_router(audit_log.router)

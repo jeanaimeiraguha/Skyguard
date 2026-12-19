@@ -75,6 +75,27 @@ class Settings(BaseSettings):
     command_ack_timeout_seconds: float = 5.0
     min_takeoff_battery_percent: int = 30
 
+    # --- Real aircraft safety interlock ------------------------------------
+    # Connecting to an actual flying aircraft is refused unless this is switched
+    # on deliberately. Simulator and SITL links are unaffected: they are what the
+    # system is tested and demonstrated with. The point is that no configuration
+    # mistake, and no forgotten database row, can cause the software to start
+    # commanding a real airframe without someone having said so on purpose.
+    allow_real_aircraft: bool = False
+    # Required in the request body of any command to a real aircraft. Typed by
+    # the operator, so an automated client cannot send one by accident.
+    real_aircraft_confirmation_phrase: str = "I CONFIRM REAL FLIGHT"
+
+    # ArduPilot SITL, used for testing the real MAVLink code path without hardware.
+    sitl_connection_uri: str = "udpin:0.0.0.0:14550"
+
+    # How many simulated seconds pass per real second for the built-in fake
+    # drone. 1.0 is real time. The demo raises it so a twenty-minute mission
+    # fits into a presentation, and tests raise it so a flight finishes quickly.
+    # It changes only how fast simulated time runs, never the telemetry rate,
+    # and it has no effect on a real or SITL aircraft.
+    simulator_time_scale: float = 1.0
+
     @field_validator("secret_key", mode="after")
     @classmethod
     def _require_secret(cls, v: str, info) -> str:

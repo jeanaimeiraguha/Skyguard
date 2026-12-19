@@ -6,6 +6,10 @@ full schema.
 """
 from app.models.audit import AuditLog
 from app.models.enums import (
+    DroneAvailability,
+    FaultKind,
+    GpsFixType,
+    PreflightCheck,
     AlertActionKind,
     AlertSeverity,
     AlertState,
@@ -22,6 +26,7 @@ from app.models.enums import (
     VideoSourceKind,
     ZoneKind,
 )
+from app.models.fleet import Drone, DroneCommand, FlightLog, Mission, TelemetrySample
 from app.models.identity import RefreshToken, User
 
 __all__ = [
@@ -35,6 +40,15 @@ __all__ = [
     "CommandState",
     "ConnectionKind",
     "DetectionClass",
+    "Drone",
+    "DroneAvailability",
+    "DroneCommand",
+    "FaultKind",
+    "FlightLog",
+    "GpsFixType",
+    "Mission",
+    "PreflightCheck",
+    "TelemetrySample",
     "LinkState",
     "MissionKind",
     "MissionState",

@@ -25,6 +25,13 @@ os.environ["BOOTSTRAP_DEMO_USERS"] = "false"
 # Keep Argon2 cheap in tests; production values are in Settings' defaults.
 os.environ["ARGON2_MEMORY_COST"] = "8192"
 os.environ["ARGON2_TIME_COST"] = "1"
+# A shorter heartbeat timeout exercises exactly the same watchdog code as the
+# 5-second production default, without every link test having to wait 6 seconds.
+# One test (marked slow) uses the real default to prove the documented timing.
+os.environ["HEARTBEAT_TIMEOUT_SECONDS"] = "1.0"
+os.environ["COMMAND_ACK_TIMEOUT_SECONDS"] = "2.0"
+# Run simulated time 30x faster so a full route finishes inside a test.
+os.environ["SIMULATOR_TIME_SCALE"] = "30.0"
 
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
@@ -148,6 +155,137 @@ def login(client: TestClient, email: str, password: str) -> dict:
 def auth_headers(client: TestClient, user: User, password: str | None = None) -> dict[str, str]:
     tokens = login(client, user.email, password or PASSWORDS[user.role])
     return {"Authorization": f"Bearer {tokens['access_token']}"}
+
+
+# --------------------------------------------------------------------------
+# Fleet fixtures
+# --------------------------------------------------------------------------
+@pytest.fixture(autouse=True)
+def _close_links() -> Iterator[None]:
+    """Close every drone link and clear the hub after each test.
+
+    The link manager and the event hub are process-wide singletons, as they are
+    in production. Without this a drone left connected by one test keeps
+    emitting telemetry into the next one.
+    """
+    yield
+    import asyncio
+
+    from app.services.drone_link import manager
+    from app.ws.hub import hub
+
+    async def _shutdown() -> None:
+        await manager.stop_watchdog()
+        await manager.disconnect_all()
+
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        asyncio.run(_shutdown())
+    hub.reset()
+
+
+@pytest.fixture
+def licensed_commander(db: Session, users: dict[Role, User]) -> User:
+    """A commander holding a licence valid for another year."""
+    from datetime import timedelta
+
+    from app.db.base import utcnow
+
+    commander = users[Role.COMMANDER]
+    commander.pilot_licence_number = "RW-UAS-04417"
+    commander.pilot_licence_expires_at = utcnow() + timedelta(days=365)
+    db.commit()
+    db.refresh(commander)
+    return commander
+
+
+def make_drone(
+    db: Session,
+    *,
+    name: str = "Drone 2",
+    simulated: bool = True,
+    battery_percent: float | None = 95.0,
+    in_maintenance: bool = False,
+    heartbeat_age_seconds: float | None = 0.0,
+    gps_fix: str | None = "FIX_3D",
+    satellites: int = 11,
+):
+    """Insert a drone directly, with its live state preset.
+
+    Presetting telemetry lets a test describe the situation it cares about
+    (offline, flat battery, no GPS) without having to fly a drone into it.
+    """
+    from datetime import timedelta
+
+    from app.db.base import utcnow
+    from app.models.enums import AutopilotType, ConnectionKind, GpsFixType, LinkState
+    from app.models.fleet import Drone
+
+    heartbeat = (
+        None if heartbeat_age_seconds is None
+        else utcnow() - timedelta(seconds=heartbeat_age_seconds)
+    )
+    drone = Drone(
+        name=name,
+        autopilot_type=AutopilotType.SIMULATOR if simulated else AutopilotType.ARDUPILOT,
+        connection_kind=ConnectionKind.SIMULATOR if simulated else ConnectionKind.UDP,
+        connection_uri="simulator" if simulated else "udpin:0.0.0.0:14550",
+        is_simulated=simulated,
+        in_maintenance=in_maintenance,
+        maintenance_note="Propeller replacement" if in_maintenance else None,
+        link_state=LinkState.NEVER_CONNECTED if heartbeat is None else LinkState.ONLINE,
+        last_heartbeat_at=heartbeat,
+        battery_percent=battery_percent,
+        signal_percent=92.0,
+        latitude=-1.9441,
+        longitude=30.0619,
+        altitude_m=0.0,
+        gps_fix_type=GpsFixType(gps_fix) if gps_fix else None,
+        satellites=satellites,
+        flight_mode="STANDBY",
+        home_latitude=-1.9441,
+        home_longitude=30.0619,
+    )
+    db.add(drone)
+    db.commit()
+    db.refresh(drone)
+    return drone
+
+
+#: A short patrol route near Kigali, about 2.5 km in total.
+DEMO_ROUTE = [
+    {"latitude": -1.9441, "longitude": 30.0700, "altitude_m": 40.0},
+    {"latitude": -1.9380, "longitude": 30.0700, "altitude_m": 40.0},
+    {"latitude": -1.9380, "longitude": 30.0619, "altitude_m": 40.0},
+]
+
+
+def make_mission(
+    db: Session,
+    *,
+    drone_id: int | None,
+    creator: User,
+    name: str = "Flood search sector 4",
+    route: list[dict] | None = None,
+    state: str = "READY",
+):
+    from app.models.enums import MissionKind, MissionState
+    from app.models.fleet import Mission
+
+    mission = Mission(
+        name=name,
+        kind=MissionKind.SEARCH_GRID,
+        state=MissionState(state),
+        drone_id=drone_id,
+        created_by_user_id=creator.id,
+        route=[{**w, "seq": i, "hold_seconds": 0.0} for i, w in enumerate(route or DEMO_ROUTE)],
+        cruise_speed_mps=8.0,
+    )
+    db.add(mission)
+    db.commit()
+    db.refresh(mission)
+    return mission
 
 
 @pytest.fixture

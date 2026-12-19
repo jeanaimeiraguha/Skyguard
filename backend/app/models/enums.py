@@ -22,6 +22,21 @@ class AutopilotType(StrEnum):
     SIMULATOR = "SIMULATOR"
 
 
+class GpsFixType(StrEnum):
+    """Mirrors MAVLINK GPS_FIX_TYPE, narrowed to what an operator must act on."""
+
+    NO_GPS = "NO_GPS"      # no receiver / no signal at all
+    NO_FIX = "NO_FIX"      # receiver alive, cannot solve a position
+    FIX_2D = "FIX_2D"      # horizontal only - not safe to launch
+    FIX_3D = "FIX_3D"      # normal operating fix
+    DGPS = "DGPS"
+    RTK = "RTK"
+
+    @property
+    def is_usable_for_flight(self) -> bool:
+        return self in (GpsFixType.FIX_3D, GpsFixType.DGPS, GpsFixType.RTK)
+
+
 class ConnectionKind(StrEnum):
     SIMULATOR = "SIMULATOR"
     UDP = "UDP"
@@ -96,10 +111,44 @@ class ZoneKind(StrEnum):
 class CommandKind(StrEnum):
     ARM = "ARM"
     DISARM = "DISARM"
+    TAKEOFF = "TAKEOFF"
     START_MISSION = "START_MISSION"
     PAUSE_MISSION = "PAUSE_MISSION"
     RESUME_MISSION = "RESUME_MISSION"
     RETURN_TO_LAUNCH = "RETURN_TO_LAUNCH"
+
+    @property
+    def is_flight_command(self) -> bool:
+        """Every command here moves or arms an aircraft, so every one of them
+        requires explicit operator confirmation and the drone:command permission."""
+        return True
+
+
+class PreflightCheck(StrEnum):
+    """The checks run before a mission may start. All must pass."""
+
+    DRONE_ONLINE = "DRONE_ONLINE"
+    BATTERY_SUFFICIENT = "BATTERY_SUFFICIENT"
+    GPS_FIX = "GPS_FIX"
+    ROUTE_LOADED = "ROUTE_LOADED"
+    DRONE_NOT_IN_MAINTENANCE = "DRONE_NOT_IN_MAINTENANCE"
+    DRONE_NOT_ON_ANOTHER_MISSION = "DRONE_NOT_ON_ANOTHER_MISSION"
+    PILOT_LICENCE_VALID = "PILOT_LICENCE_VALID"
+
+
+class DroneAvailability(StrEnum):
+    """Why a drone can or cannot be assigned to a new mission."""
+
+    AVAILABLE = "AVAILABLE"
+    OFFLINE = "OFFLINE"
+    BATTERY_TOO_LOW = "BATTERY_TOO_LOW"
+    IN_MAINTENANCE = "IN_MAINTENANCE"
+    ON_ANOTHER_MISSION = "ON_ANOTHER_MISSION"
+    NEVER_CONNECTED = "NEVER_CONNECTED"
+
+    @property
+    def can_be_assigned(self) -> bool:
+        return self is DroneAvailability.AVAILABLE
 
 
 class CommandState(StrEnum):
@@ -109,6 +158,24 @@ class CommandState(StrEnum):
     REJECTED = "REJECTED"
     TIMED_OUT = "TIMED_OUT"
     FAILED = "FAILED"
+
+
+class FaultKind(StrEnum):
+    """Faults the simulator can be told to inject, for testing without hardware.
+
+    These exist so the Offline warning, the low-battery path and the failed
+    acknowledgement path can be demonstrated on demand instead of waited for.
+    """
+
+    STOP_HEARTBEAT = "STOP_HEARTBEAT"
+    RESUME_HEARTBEAT = "RESUME_HEARTBEAT"
+    DROP_SIGNAL = "DROP_SIGNAL"
+    SET_BATTERY = "SET_BATTERY"
+    LOSE_GPS = "LOSE_GPS"
+    RESTORE_GPS = "RESTORE_GPS"
+    DELAY_ACK = "DELAY_ACK"
+    REFUSE_ACK = "REFUSE_ACK"
+    CLEAR_FAULTS = "CLEAR_FAULTS"
 
 
 class AuditAction(StrEnum):
@@ -141,3 +208,8 @@ class AuditAction(StrEnum):
     REPORT_EXPORTED = "REPORT_EXPORTED"
     DEMO_SCENARIO_RUN = "DEMO_SCENARIO_RUN"
     SETTINGS_UPDATED = "SETTINGS_UPDATED"
+    MISSION_COMPLETED = "MISSION_COMPLETED"
+    DRONE_FAULT_INJECTED = "DRONE_FAULT_INJECTED"
+    DRONE_CONNECTED = "DRONE_CONNECTED"
+    DRONE_DISCONNECTED = "DRONE_DISCONNECTED"
+    REAL_AIRCRAFT_ACKNOWLEDGED = "REAL_AIRCRAFT_ACKNOWLEDGED"

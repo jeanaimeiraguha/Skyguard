@@ -25,6 +25,22 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 
+def render_item(type_, obj, autogen_context):
+    """Render custom column types as their plain SQLAlchemy equivalent.
+
+    ``UtcDateTime`` is a TypeDecorator over ``DateTime(timezone=True)``, and the
+    DDL it emits is identical. Writing it into a migration by name would make the
+    migration import application code, so a later rename or move would break the
+    ability to replay history. Migrations must stay self-contained.
+    """
+    from app.db.base import UtcDateTime
+
+    if type_ == "type" and isinstance(obj, UtcDateTime):
+        autogen_context.imports.add("import sqlalchemy as sa")
+        return "sa.DateTime(timezone=True)"
+    return False
+
+
 def run_migrations_offline() -> None:
     context.configure(
         url=settings.database_url,
@@ -33,6 +49,7 @@ def run_migrations_offline() -> None:
         dialect_opts={"paramstyle": "named"},
         render_as_batch=settings.is_sqlite,
         compare_type=True,
+        render_item=render_item,
     )
     with context.begin_transaction():
         context.run_migrations()
@@ -50,6 +67,7 @@ def run_migrations_online() -> None:
             target_metadata=target_metadata,
             render_as_batch=settings.is_sqlite,
             compare_type=True,
+            render_item=render_item,
         )
         with context.begin_transaction():
             context.run_migrations()

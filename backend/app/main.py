@@ -19,6 +19,8 @@ from app.api.router import api_router
 from app.core.config import settings
 from app.core import rate_limit
 from app.db import bootstrap
+from app.services.drone_link import manager as link_manager
+from app.ws.routes import router as ws_router
 
 logging.basicConfig(
     level=logging.INFO,
@@ -39,8 +41,15 @@ async def lifespan(_app: FastAPI):
         settings.environment,
         "sqlite" if settings.is_sqlite else "postgresql",
     )
-    yield
-    log.info("Shutting down")
+    # The watchdog is what turns a missing heartbeat into a visible Offline
+    # warning, so it runs for the whole life of the process.
+    await link_manager.start_watchdog()
+    try:
+        yield
+    finally:
+        await link_manager.stop_watchdog()
+        await link_manager.disconnect_all()
+        log.info("Shutting down")
 
 
 app = FastAPI(
@@ -142,6 +151,7 @@ async def validation_handler(_request: Request, exc: RequestValidationError) -> 
 
 
 app.include_router(api_router, prefix=settings.api_prefix)
+app.include_router(ws_router)
 
 
 @app.get("/", include_in_schema=False)

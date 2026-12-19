@@ -1,0 +1,57 @@
+# ArduPilot SITL - the real autopilot firmware, flying a virtual copter.
+#
+# SITL ("software in the loop") runs the same ArduPilot code that flies a real
+# aircraft, against a simulated airframe and simulated sensors. It speaks real
+# MAVLink, so Skyguard connects to it through the same adapter it would use for
+# a real drone. That is the point: the protocol handling, mission upload,
+# command/acknowledgement matching and heartbeat timing proven here are the ones
+# that will run on the aircraft.
+#
+# What SITL does NOT prove: real radio range, real GPS behaviour, wind, motor or
+# battery behaviour, vibration, or interference. Those need a real drone.
+#
+# Start it with:
+#   docker compose -f deploy/docker-compose.sitl.yml up
+#
+# Then register a drone in Skyguard with:
+#   autopilot_type   = ARDUPILOT
+#   connection_kind  = UDP
+#   connection_uri   = udpin:0.0.0.0:14550
+#
+# It is still labelled "Simulation" in the UI, because nothing it reports comes
+# from a real aircraft.
+
+services:
+  ardupilot-sitl:
+    # radarku/ardupilot-sitl bundles ArduPilot's own sim_vehicle.py with the
+    # prebuilt copter firmware, so no toolchain is needed on the host.
+    image: radarku/ardupilot-sitl:latest
+    container_name: skyguard-sitl
+    # Home position: Kigali, matching the simulator adapter's default so the
+    # offline map tiles cover both.
+    command: >
+      /ardupilot/Tools/autotest/sim_vehicle.py
+      --vehicle ArduCopter
+      --frame quad
+      --no-rebuild
+      --no-mavproxy
+      --custom-location=-1.9441,30.0619,1567,0
+      --out=udp:host.docker.internal:14550
+      --speedup 1
+    ports:
+      # MAVLink telemetry out to the host, where the backend listens.
+      - "14550:14550/udp"
+      - "14551:14551/udp"
+      # SITL's own simulation port, useful for a second ground station.
+      - "5760:5760/tcp"
+    extra_hosts:
+      # Lets the container reach the backend on the host on Linux, where
+      # host.docker.internal is not provided automatically.
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f sim_vehicle.py || pgrep -f arducopter || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
