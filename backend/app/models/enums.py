@@ -1,0 +1,143 @@
+"""Enumerations shared by the data model and the API schemas.
+
+Stored as VARCHAR with a CHECK constraint (native_enum=False) so the same
+definitions work identically on SQLite and PostgreSQL and so adding a member
+is an ordinary migration rather than an ALTER TYPE.
+"""
+from __future__ import annotations
+
+from enum import StrEnum
+
+
+class Role(StrEnum):
+    ADMIN = "ADMIN"
+    COMMANDER = "COMMANDER"
+    OPERATOR = "OPERATOR"
+    VIEWER = "VIEWER"
+
+
+class AutopilotType(StrEnum):
+    ARDUPILOT = "ARDUPILOT"
+    PX4 = "PX4"
+    SIMULATOR = "SIMULATOR"
+
+
+class ConnectionKind(StrEnum):
+    SIMULATOR = "SIMULATOR"
+    UDP = "UDP"
+    TCP = "TCP"
+    SERIAL = "SERIAL"
+
+
+class LinkState(StrEnum):
+    ONLINE = "ONLINE"
+    OFFLINE = "OFFLINE"
+    NEVER_CONNECTED = "NEVER_CONNECTED"
+
+
+class MissionState(StrEnum):
+    DRAFT = "DRAFT"
+    READY = "READY"
+    ACTIVE = "ACTIVE"
+    PAUSED = "PAUSED"
+    COMPLETED = "COMPLETED"
+    ABORTED = "ABORTED"
+
+
+class MissionKind(StrEnum):
+    PATROL_ROUTE = "PATROL_ROUTE"
+    SEARCH_GRID = "SEARCH_GRID"
+
+
+class VideoSourceKind(StrEnum):
+    FILE = "FILE"
+    RTSP = "RTSP"
+    WEBCAM = "WEBCAM"
+    SAMPLE = "SAMPLE"
+
+
+class DetectionClass(StrEnum):
+    PERSON = "PERSON"
+    VEHICLE = "VEHICLE"
+    FIRE = "FIRE"
+    SMOKE = "SMOKE"
+    DAMAGED_STRUCTURE = "DAMAGED_STRUCTURE"
+    OTHER = "OTHER"
+
+
+class AlertSeverity(StrEnum):
+    INFO = "INFO"
+    LOW = "LOW"
+    MEDIUM = "MEDIUM"
+    HIGH = "HIGH"
+    CRITICAL = "CRITICAL"
+
+
+class AlertState(StrEnum):
+    OPEN = "OPEN"
+    ACKNOWLEDGED = "ACKNOWLEDGED"
+    ESCALATED = "ESCALATED"
+    DISMISSED = "DISMISSED"
+
+
+class AlertActionKind(StrEnum):
+    ACKNOWLEDGE = "ACKNOWLEDGE"
+    ESCALATE = "ESCALATE"
+    DISMISS = "DISMISS"
+
+
+class ZoneKind(StrEnum):
+    RESTRICTED = "RESTRICTED"
+    SEARCH_AREA = "SEARCH_AREA"
+    SAFE = "SAFE"
+    HAZARD = "HAZARD"
+
+
+class CommandKind(StrEnum):
+    ARM = "ARM"
+    DISARM = "DISARM"
+    START_MISSION = "START_MISSION"
+    PAUSE_MISSION = "PAUSE_MISSION"
+    RESUME_MISSION = "RESUME_MISSION"
+    RETURN_TO_LAUNCH = "RETURN_TO_LAUNCH"
+
+
+class CommandState(StrEnum):
+    PENDING = "PENDING"
+    SENT = "SENT"
+    ACKNOWLEDGED = "ACKNOWLEDGED"
+    REJECTED = "REJECTED"
+    TIMED_OUT = "TIMED_OUT"
+    FAILED = "FAILED"
+
+
+class AuditAction(StrEnum):
+    LOGIN_SUCCESS = "LOGIN_SUCCESS"
+    LOGIN_FAILURE = "LOGIN_FAILURE"
+    LOGOUT = "LOGOUT"
+    TOKEN_REFRESH = "TOKEN_REFRESH"
+    TOKEN_REUSE_DETECTED = "TOKEN_REUSE_DETECTED"
+    USER_CREATED = "USER_CREATED"
+    USER_UPDATED = "USER_UPDATED"
+    USER_DEACTIVATED = "USER_DEACTIVATED"
+    PERMISSION_DENIED = "PERMISSION_DENIED"
+    DRONE_REGISTERED = "DRONE_REGISTERED"
+    DRONE_UPDATED = "DRONE_UPDATED"
+    DRONE_LINK_LOST = "DRONE_LINK_LOST"
+    DRONE_LINK_RECOVERED = "DRONE_LINK_RECOVERED"
+    MISSION_CREATED = "MISSION_CREATED"
+    MISSION_PREFLIGHT = "MISSION_PREFLIGHT"
+    MISSION_STARTED = "MISSION_STARTED"
+    MISSION_STOPPED = "MISSION_STOPPED"
+    COMMAND_ISSUED = "COMMAND_ISSUED"
+    COMMAND_RESULT = "COMMAND_RESULT"
+    ALERT_RAISED = "ALERT_RAISED"
+    ALERT_ACTION = "ALERT_ACTION"
+    ZONE_CREATED = "ZONE_CREATED"
+    ZONE_UPDATED = "ZONE_UPDATED"
+    ZONE_DELETED = "ZONE_DELETED"
+    VIDEO_UPLOADED = "VIDEO_UPLOADED"
+    VIEWED_MISSION = "VIEWED_MISSION"
+    REPORT_EXPORTED = "REPORT_EXPORTED"
+    DEMO_SCENARIO_RUN = "DEMO_SCENARIO_RUN"
+    SETTINGS_UPDATED = "SETTINGS_UPDATED"
