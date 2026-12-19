@@ -12,6 +12,7 @@ from app.api.routes import (
     missions,
     replay,
     users,
+    video,
 )
 
 api_router = APIRouter()
@@ -21,5 +22,6 @@ api_router.include_router(users.router)
 api_router.include_router(drones.router)
 api_router.include_router(missions.router)
 api_router.include_router(alerts.router)
+api_router.include_router(video.router)
 api_router.include_router(replay.router)
 api_router.include_router(audit_log.router)

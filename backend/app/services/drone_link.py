@@ -333,6 +333,9 @@ class DroneLinkManager:
         drone.latitude = reading.latitude
         drone.longitude = reading.longitude
         drone.altitude_m = reading.altitude_m
+        drone.relative_altitude_m = reading.relative_altitude_m
+        drone.ground_speed_mps = reading.ground_speed_mps
+        drone.heading_deg = reading.heading_deg
         drone.battery_percent = reading.battery_percent
         drone.signal_percent = reading.signal_percent
         drone.gps_fix_type = reading.gps_fix_type

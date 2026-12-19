@@ -86,10 +86,22 @@ class Drone(Base, TimestampMixin):
     latitude: Mapped[float | None] = mapped_column(Float)
     longitude: Mapped[float | None] = mapped_column(Float)
     altitude_m: Mapped[float | None] = mapped_column(Float)
+    #: Height above the launch point. This, not height above sea level, is what
+    #: the camera's ground footprint depends on, so the projection needs it.
+    relative_altitude_m: Mapped[float | None] = mapped_column(Float)
+    ground_speed_mps: Mapped[float | None] = mapped_column(Float)
+    #: Compass heading. With a nadir camera the top of the frame points this
+    #: way, so a detection cannot be placed on the ground without it.
+    heading_deg: Mapped[float | None] = mapped_column(Float)
     gps_fix_type: Mapped[GpsFixType | None] = mapped_column(_enum(GpsFixType, 10))
     satellites: Mapped[int | None] = mapped_column(Integer)
     flight_mode: Mapped[str | None] = mapped_column(String(32))
     armed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+    #: Horizontal field of view of this airframe's camera, in degrees. Different
+    #: drones carry different lenses and the ground footprint scales directly
+    #: with this, so it belongs on the drone rather than in global settings.
+    camera_fov_deg: Mapped[float | None] = mapped_column(Float)
 
     # --- Airframe history ---
     total_flight_seconds: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
