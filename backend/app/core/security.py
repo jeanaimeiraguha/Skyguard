@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 
 import jwt
 from argon2 import PasswordHasher
-from argon2.exceptions import InvalidHashError, VerifyMismatchError
+from argon2.exceptions import InvalidHashError, VerificationError
 
 from app.core.config import settings
 
@@ -44,10 +44,16 @@ def hash_password(plain: str) -> str:
 
 
 def verify_password(plain: str, hashed: str) -> bool:
+    """True only for a matching password.
+
+    ``VerificationError`` is the base of ``VerifyMismatchError`` and is also what
+    argon2 raises for a hash it cannot decode, so catching it covers both "wrong
+    password" and "corrupt stored hash" without letting either escape as a 500.
+    """
     try:
         _hasher.verify(hashed, plain)
         return True
-    except (VerifyMismatchError, InvalidHashError, ValueError):
+    except (VerificationError, InvalidHashError, ValueError):
         return False
 
 
@@ -142,8 +148,9 @@ def decode_token(token: str, *, expected_type: str) -> dict:
         raise TokenError("token is invalid") from exc
 
     if payload.get("type") != expected_type:
+        article = "an" if expected_type[:1].lower() in "aeiou" else "a"
         raise TokenError(
-            f"expected a {expected_type} token, got {payload.get('type')!r}"
+            f"expected {article} {expected_type} token, got {payload.get('type')!r}"
         )
     return payload
 

@@ -3,13 +3,15 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field
+
+from app.schemas.types import AccountEmail
 
 from app.models.enums import Role
 
 
 class UserCreate(BaseModel):
-    email: EmailStr
+    email: AccountEmail
     full_name: str = Field(min_length=1, max_length=160)
     password: str = Field(min_length=12, max_length=256)
     role: Role
@@ -24,7 +26,7 @@ class UserUpdate(BaseModel):
 
 class UserRead(BaseModel):
     id: int
-    email: EmailStr
+    email: AccountEmail
     full_name: str
     role: Role
     is_active: bool

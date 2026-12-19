@@ -1,0 +1,9 @@
+Alembic migrations for Skyguard.
+
+The database URL is read from application settings (environment variables or
+backend/.env) by alembic/env.py. It is never written into alembic.ini.
+
+    cd backend
+    alembic upgrade head          # apply
+    alembic revision -m "..."     # new empty revision
+    alembic downgrade -1          # roll back one
